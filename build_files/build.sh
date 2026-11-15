@@ -6,6 +6,23 @@ set -ouex pipefail
 # is in place by the time dnf5 resolves the google-cloud-* packages below.
 cp -avf "/ctx/system_files"/. /
 
+# Cloudflare only publishes rpm/<N> for a new Fedora some time after it ships,
+# so pin the WARP repo to the newest release it serves, at or below this one.
+# Its rpms are not tied to a release (the fc44 build installs fine on 45). The
+# repo is enabled, so this runs before the first dnf5 call, which would
+# otherwise retry the missing URL. The pinned file also ships in the image, so
+# the deployed system does not request it either.
+fedora=$(rpm -E %fedora)
+warp_rel=${fedora}
+until curl -fsSL -o /dev/null "https://pkg.cloudflareclient.com/rpm/${warp_rel}/repodata/repomd.xml"; do
+    warp_rel=$((warp_rel - 1))
+    if ((warp_rel < fedora - 2)); then
+        echo "No Cloudflare WARP repo for Fedora ${fedora} or the two releases before it" >&2
+        exit 1
+    fi
+done
+sed -i "s|/rpm/\$releasever|/rpm/${warp_rel}|" /etc/yum.repos.d/cloudflare-warp.repo
+
 ### Fedora repos
 
 dnf5 install -y \
@@ -86,9 +103,8 @@ dnf5 install -y --enablerepo=terra \
     xdg-desktop-portal-umbriel-nightly
 
 ### Cloudflare WARP
-# Repo comes from system_files. Cloudflare publishes a Fedora build, so
-# $releasever in its baseurl resolves on its own and needs none of the hardcoding
-# the el9-only Google SDK repo does.
+# Repo comes from system_files. Its release was pinned at the top of this
+# script, to whatever Cloudflare serves.
 #
 # The rpm's postinstall copies its unit out of /opt into /etc/systemd/system but
 # stops short of enabling it, so warp-svc is enabled explicitly. The daemon only

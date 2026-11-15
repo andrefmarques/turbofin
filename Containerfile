@@ -4,7 +4,8 @@ COPY build_files /
 COPY system_files /system_files
 
 # Base Image
-# bluefin-dx `latest` is the rolling Fedora 44 stream this machine already tracks.
+# bluefin-dx `latest` is the rolling stream (Fedora 45 at the time of writing)
+# this machine already tracks.
 # Left as a floating tag: the build runs --pull=newer, so the daily scheduled
 # rebuild picks up each upstream release on its own. A pinned digest would need
 # something watching it to be worth the reproducibility, and an upstream
