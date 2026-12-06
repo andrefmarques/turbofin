@@ -72,9 +72,28 @@ dnf5 install -y \
 # Installing here, before dux-repo is enabled, pins it to the scottames build
 # regardless of which COPR happens to carry the higher version.
 
+#
+# ghostty-devel carries libghostty-vt: headers under /usr/include/ghostty, the
+# shared and static libraries, and libghostty-vt.pc. Jetway's terminal widget
+# links against it.
+
 dnf5 -y copr enable scottames/ghostty
-dnf5 install -y ghostty
+dnf5 install -y \
+    ghostty \
+    ghostty-devel
 dnf5 -y copr disable scottames/ghostty
+
+### Jetway development
+# Build dependencies for Jetway (Rust + GTK4/libadwaita on libghostty-vt), so it
+# builds on the host instead of in a toolbox. clang provides libclang for
+# bindgen. zig is a fallback for building a newer libghostty-vt release from
+# source than the COPR ships.
+
+dnf5 install -y \
+    clang \
+    gtk4-devel \
+    libadwaita-devel \
+    zig
 
 ### DankMaterialShell
 # DMS 2.1 moved its packages from the retired avengemedia COPRs to Dux Labs:
